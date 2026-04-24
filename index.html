@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0A0B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Overload" />
+  <title>Overload</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- React via CDN (production minified) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel for in-browser JSX transform -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0A0A0B; --surface: #141417; --surface-2: #1C1C21; --surface-3: #26262D;
+      --border: #2A2A32; --text: #F5F5F7; --text-dim: #8A8A93; --text-faint: #55555E;
+      --volt: #D9FF3D; --volt-glow: rgba(217, 255, 61, 0.35);
+      --danger: #FF4D4D; --success: #51E898;
+    }
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body, #root { height: 100%; background: var(--bg); overscroll-behavior: none; }
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Manrope', -apple-system, sans-serif;
+      color: var(--text); letter-spacing: -0.01em;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    button { font-family: inherit; border: none; cursor: pointer; background: none; color: inherit; padding: 0; }
+    input { font-family: inherit; }
+    .display { font-family: 'Anton', sans-serif; letter-spacing: 0.02em; text-transform: uppercase; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .app-root { background: var(--bg); color: var(--text); min-height: 100vh; }
+    .noise::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none;
+      opacity: 0.03; mix-blend-mode: overlay; z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .volt-btn { background: var(--volt); color: #0A0A0B; font-weight: 800; transition: transform 0.08s, box-shadow 0.2s; }
+    .volt-btn:active { transform: translateY(1px) scale(0.98); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+    .chip { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 11px; color: var(--text-dim); }
+    .input-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 20px; color: var(--text); text-align: center; padding: 10px 6px; width: 100%; outline: none; transition: border-color 0.15s; }
+    .input-stat:focus { border-color: var(--volt); }
+    .input-text { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; color: var(--text); font-size: 15px; outline: none; width: 100%; }
+    .input-text:focus { border-color: var(--volt); }
+    .set-row-done { background: linear-gradient(90deg, rgba(217,255,61,0.06) 0%, transparent 100%); border-left: 2px solid var(--volt); }
+    .set-row-pending { border-left: 2px solid transparent; }
+    @keyframes pulse-volt { 0%,100% { box-shadow: 0 0 0 0 var(--volt-glow); } 50% { box-shadow: 0 0 0 8px rgba(217,255,61,0); } }
+    .pulse-volt { animation: pulse-volt 1.5s infinite; }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .slide-up { animation: slideUp 0.3s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes ring-pulse { 0%,100% { stroke-width: 6; } 50% { stroke-width: 10; } }
+    .ring-urgent { animation: ring-pulse 0.6s infinite; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+
+    /* Utility classes (manual Tailwind-like) */
+    .flex { display: flex; } .flex-1 { flex: 1 1 0%; } .flex-col { flex-direction: column; }
+    .items-center { align-items: center; } .items-start { align-items: flex-start; } .items-end { align-items: flex-end; }
+    .justify-center { justify-content: center; } .justify-between { justify-content: space-between; }
+    .gap-1 { gap: 4px; } .gap-1\\.5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; } .gap-4 { gap: 16px; }
+    .grid { display: grid; } .grid-cols-2 { grid-template-columns: repeat(2, minmax(0,1fr)); } .grid-cols-3 { grid-template-columns: repeat(3, minmax(0,1fr)); } .grid-cols-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .space-y-1 > * + * { margin-top: 4px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-3 > * + * { margin-top: 12px; } .space-y-4 > * + * { margin-top: 16px; }
+    .p-1 { padding: 4px; } .p-1\\.5 { padding: 6px; } .p-2 { padding: 8px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; } .p-5 { padding: 20px; }
+    .px-3 { padding-left: 12px; padding-right: 12px; } .px-4 { padding-left: 16px; padding-right: 16px; } .px-5 { padding-left: 20px; padding-right: 20px; } .px-6 { padding-left: 24px; padding-right: 24px; }
+    .py-1\\.5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .py-2\\.5 { padding-top: 10px; padding-bottom: 10px; } .py-3 { padding-top: 12px; padding-bottom: 12px; } .py-4 { padding-top: 16px; padding-bottom: 16px; }
+    .pt-0\\.5 { padding-top: 2px; } .pt-1 { padding-top: 4px; } .pt-4 { padding-top: 16px; } .pt-5 { padding-top: 20px; } .pt-6 { padding-top: 24px; }
+    .pb-24 { padding-bottom: 96px; } .pb-32 { padding-bottom: 128px; }
+    .pl-4 { padding-left: 16px; }
+    .mt-0\\.5 { margin-top: 2px; } .mt-1 { margin-top: 4px; } .mt-2 { margin-top: 8px; } .mt-3 { margin-top: 12px; } .mt-4 { margin-top: 16px; } .mt-6 { margin-top: 24px; } .mt-8 { margin-top: 32px; }
+    .mb-3 { margin-bottom: 12px; } .mb-4 { margin-bottom: 16px; } .mb-6 { margin-bottom: 24px; }
+    .-ml-2 { margin-left: -8px; } .-mr-2 { margin-right: -8px; }
+    .rounded-lg { border-radius: 8px; } .rounded-xl { border-radius: 12px; } .rounded-2xl { border-radius: 16px; } .rounded-full { border-radius: 9999px; }
+    .text-center { text-align: center; } .text-right { text-align: right; }
+    .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-lg { font-size: 18px; } .text-xl { font-size: 20px; } .text-2xl { font-size: 24px; } .text-4xl { font-size: 36px; } .text-5xl { font-size: 48px; }
+    .text-\\[9px\\] { font-size: 9px; } .text-\\[10px\\] { font-size: 10px; } .text-\\[11px\\] { font-size: 11px; }
+    .font-bold { font-weight: 700; } .font-semibold { font-weight: 600; }
+    .tracking-widest { letter-spacing: 0.1em; } .tracking-wide { letter-spacing: 0.025em; }
+    .uppercase { text-transform: uppercase; }
+    .leading-none { line-height: 1; } .leading-tight { line-height: 1.2; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .min-w-0 { min-width: 0; }
+    .w-full { width: 100%; } .w-6 { width: 24px; } .w-7 { width: 28px; } .w-12 { width: 48px; }
+    .h-full { height: 100%; }
+    .relative { position: relative; } .absolute { position: absolute; } .fixed { position: fixed; } .sticky { position: sticky; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .top-0 { top: 0; }
+    .z-20 { z-index: 20; } .z-50 { z-index: 50; }
+    .opacity-40 { opacity: 0.4; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .border-t { border-top: 1px solid; }
+    .cursor-pointer { cursor: pointer; }
+
+    @media (min-width: 640px) {
+      .sm\\:items-center { align-items: center; } .sm\\:max-w-sm { max-width: 384px; } .sm\\:max-w-md { max-width: 448px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    // Register service worker for offline support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+    // Request notification permission on first interaction
+    window.__requestNotif = async function() {
+      if (!('Notification' in window)) return false;
+      if (Notification.permission === 'granted') return true;
+      if (Notification.permission !== 'denied') {
+        const p = await Notification.requestPermission();
+        return p === 'granted';
+      }
+      return false;
+    };
+  </script>
+
+  <script type="text/babel" data-type="module" data-presets="react">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    // ============ ICON COMPONENTS (inline SVG) ============
+    const Icon = ({ path, size = 20, stroke = 2, fill = 'none' }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor"
+           strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: path }} />
+    );
+    const Plus = (p) => <Icon path='<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>' {...p} />;
+    const X = (p) => <Icon path='<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>' {...p} />;
+    const Check = (p) => <Icon path='<polyline points="20 6 9 17 4 12"/>' {...p} />;
+    const Timer = (p) => <Icon path='<line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/>' {...p} />;
+    const ChevronLeft = (p) => <Icon path='<polyline points="15 18 9 12 15 6"/>' {...p} />;
+    const Trash2 = (p) => <Icon path='<polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/>' {...p} />;
+    const Edit3 = (p) => <Icon path='<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>' {...p} />;
+    const TrendingUp = (p) => <Icon path='<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>' {...p} />;
+    const Calendar = (p) => <Icon path='<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>' {...p} />;
+    const Play = (p) => <Icon path='<polygon points="5 3 19 12 5 21 5 3"/>' fill="currentColor" {...p} />;
+    const Pause = (p) => <Icon path='<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>' fill="currentColor" {...p} />;
+    const Settings = (p) => <Icon path='<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>' {...p} />;
+    const Trophy = (p) => <Icon path='<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>' {...p} />;
+    const Flame = (p) => <Icon path='<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>' {...p} />;
+    const Zap = (p) => <Icon path='<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>' {...p} />;
+    const Sparkles = (p) => <Icon path='<path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2L12 3z"/>' {...p} />;
+    const Target = (p) => <Icon path='<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>' {...p} />;
+    const Heart = (p) => <Icon path='<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>' {...p} />;
+    const AlertTriangle = (p) => <Icon path='<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' {...p} />;
+    const MessageSquare = (p) => <Icon path='<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' {...p} />;
+    const History = (p) => <Icon path='<path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/>' {...p} />;
+
+    // ============ STORAGE (localStorage) ============
+    const STORAGE_KEYS = { PLANS: "overload:plans", SESSIONS: "overload:sessions", ACTIVE: "overload:active", SETTINGS: "overload:settings" };
+    function loadKey(key, fallback) { try { const v = localStorage.getItem(key); return v !== null ? JSON.parse(v) : fallback; } catch { return fallback; } }
+    function saveKey(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.error(e); } }
+
+    // ============ REMARKS ============
+    const REMARKS = [
+      { id: "pr", label: "PR", icon: Trophy, color: "#FFD93D" },
+      { id: "strong", label: "Strong", icon: Flame, color: "#FF6B4A" },
+      { id: "failure", label: "To failure", icon: Zap, color: "#D9FF3D" },
+      { id: "easy", label: "Easy", icon: Sparkles, color: "#51E898" },
+      { id: "form", label: "Good form", icon: Target, color: "#5AC8FA" },
+      { id: "hard", label: "Struggled", icon: Heart, color: "#FF5CA8" },
+      { id: "pain", label: "Pain", icon: AlertTriangle, color: "#FF4D4D" },
+      { id: "note", label: "Note", icon: MessageSquare, color: "#8A8A93" }
+    ];
+    const remarkById = (id) => REMARKS.find(r => r.id === id);
+
+    // ============ AUDIO / VIBRATE / NOTIFY ============
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        [0, 0.18, 0.36].forEach((t, i) => {
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.frequency.value = 880 + i * 110; osc.type = "sine";
+          gain.gain.setValueAtTime(0, now + t);
+          gain.gain.linearRampToValueAtTime(0.25, now + t + 0.01);
+          gain.gain.linearRampToValueAtTime(0, now + t + 0.14);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + t); osc.stop(now + t + 0.16);
+        });
+      } catch {}
+    }
+    function vibrate(pattern = [200, 100, 200]) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch {} }
+    function sendNotif(title, body) {
+      try { if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body }); } catch {}
+    }
+
+    // ============ UTILS ============
+    const uid = () => Math.random().toString(36).slice(2, 10);
+    const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const fmtTime = (s) => { const m = Math.floor(s / 60); const ss = s % 60; return `${m}:${String(ss).padStart(2, "0")}`; };
+
+    // ============ REST TIMER ============
+    function RestTimer({ duration, onClose }) {
+      const [remaining, setRemaining] = useState(duration);
+      const [paused, setPaused] = useState(false);
+      const firedRef = useRef(false);
+
+      useEffect(() => {
+        if (paused) return;
+        if (remaining <= 0) {
+          if (!firedRef.current) {
+            firedRef.current = true;
+            playBeep(); vibrate([300, 120, 300, 120, 400]);
+            sendNotif("Rest complete 💪", "Time to lift. Let's go.");
+          }
+          return;
+        }
+        const id = setTimeout(() => setRemaining(r => r - 1), 1000);
+        return () => clearTimeout(id);
+      }, [remaining, paused]);
+
+      const pct = Math.max(0, Math.min(1, remaining / duration));
+      const R = 110; const C = 2 * Math.PI * R;
+      const urgent = remaining <= 3 && remaining > 0;
+      const done = remaining <= 0;
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center fade-in" style={{ background: "rgba(0,0,0,0.75)", backdropFilter: "blur(8px)" }}>
+          <div className="w-full sm:max-w-md slide-up" style={{ background: "var(--surface)", borderTop: "1px solid var(--border)", borderRadius: "24px 24px 0 0" }}>
+            <div className="flex items-center justify-between px-5 pt-5">
+              <div className="chip">REST TIMER</div>
+              <button onClick={onClose} className="p-1" style={{ color: "var(--text-dim)" }}><X size={20} /></button>
+            </div>
+            <div className="flex flex-col items-center py-6">
+              <div className="relative" style={{ width: 260, height: 260 }}>
+                <svg width="260" height="260" viewBox="0 0 260 260" style={{ transform: "rotate(-90deg)" }}>
+                  <circle cx="130" cy="130" r={R} fill="none" stroke="var(--surface-3)" strokeWidth="6" />
+                  <circle cx="130" cy="130" r={R} fill="none"
+                    stroke={done ? "var(--success)" : "var(--volt)"} strokeWidth="6" strokeLinecap="round"
+                    strokeDasharray={C} strokeDashoffset={C * (1 - pct)}
+                    className={urgent ? "ring-urgent" : ""}
+                    style={{ transition: "stroke-dashoffset 0.9s linear, stroke 0.3s" }} />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <div className="display mono" style={{ fontSize: 68, lineHeight: 1, color: done ? "var(--success)" : "var(--text)" }}>
+                    {done ? "GO" : fmtTime(remaining)}
+                  </div>
+                  <div className="mt-2 text-xs tracking-widest" style={{ color: "var(--text-dim)" }}>
+                    {done ? "REST COMPLETE" : paused ? "PAUSED" : "RESTING"}
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-3 mt-6">
+                <button onClick={() => setRemaining(r => Math.max(0, r - 15))} className="px-4 py-2.5 rounded-xl font-semibold text-sm" style={{ background: "var(--surface-2)", color: "var(--text)" }}>-15s</button>
+                {!done ? (
+                  <button onClick={() => setPaused(p => !p)} className="px-6 py-2.5 rounded-xl font-bold flex items-center gap-2" style={{ background: "var(--surface-3)", color: "var(--text)" }}>
+                    {paused ? <Play size={16} /> : <Pause size={16} />}
+                    {paused ? "RESUME" : "PAUSE"}
+                  </button>
+                ) : (
+                  <button onClick={onClose} className="volt-btn px-6 py-2.5 rounded-xl">CLOSE</button>
+                )}
+                <button onClick={() => setRemaining(r => r + 15)} className="px-4 py-2.5 rounded-xl font-semibold text-sm" style={{ background: "var(--surface-2)", color: "var(--text)" }}>+15s</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function RemarkPicker({ current, onPick, onClose }) {
+      return (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center fade-in" style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} onClick={onClose}>
+          <div className="w-full sm:max-w-sm slide-up p-5" style={{ background: "var(--surface)", borderRadius: "20px 20px 0 0", borderTop: "1px solid var(--border)" }} onClick={e => e.stopPropagation()}>
+            <div className="text-xs tracking-widest mb-4" style={{ color: "var(--text-dim)" }}>TAG THIS SET</div>
+            <div className="grid grid-cols-4 gap-3">
+              {REMARKS.map(r => {
+                const Ic = r.icon; const active = current === r.id;
+                return (
+                  <button key={r.id} onClick={() => { onPick(r.id); onClose(); }}
+                    className="flex flex-col items-center justify-center py-3 rounded-xl gap-1"
+                    style={{ background: active ? "var(--surface-3)" : "var(--surface-2)", border: `1px solid ${active ? r.color : "var(--border)"}` }}>
+                    <Ic size={22} fill="none" /><span style={{ color: r.color, display: 'none' }}></span>
+                    <div style={{ color: r.color, marginTop: -22, paddingTop: 22 }}><Ic size={22} /></div>
+                    <span className="text-[10px] font-semibold" style={{ color: "var(--text-dim)" }}>{r.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {current && (
+              <button onClick={() => { onPick(null); onClose(); }} className="w-full mt-4 py-2.5 rounded-xl text-sm font-semibold" style={{ background: "var(--surface-2)", color: "var(--danger)" }}>Remove tag</button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function SetRow({ setIdx, set, prevSet, unit, onUpdate, onComplete, onOpenRemark, onStartTimer, onDelete }) {
+      const done = !!set.completedAt;
+      const remark = remarkById(set.remark);
+      const handleComplete = () => {
+        if (!set.reps || !set.weight) {
+          if (prevSet && !set.reps) onUpdate({ reps: prevSet.reps });
+          if (prevSet && !set.weight) onUpdate({ weight: prevSet.weight });
+          return;
+        }
+        onComplete();
+      };
+      return (
+        <div className={`flex items-center gap-2 px-3 py-2.5 ${done ? "set-row-done" : "set-row-pending"}`} style={{ borderRadius: 10 }}>
+          <div className="flex flex-col items-center justify-center w-7">
+            <div className="display" style={{ fontSize: 16, color: done ? "var(--volt)" : "var(--text-dim)" }}>{setIdx + 1}</div>
+          </div>
+          <div className="flex-1 grid grid-cols-2 gap-2">
+            <div>
+              <input type="number" inputMode="numeric"
+                value={set.reps ?? ""} onChange={e => onUpdate({ reps: e.target.value === "" ? null : Number(e.target.value) })}
+                placeholder={prevSet ? String(prevSet.reps ?? "—") : "—"} disabled={done}
+                className="input-stat" style={done ? { opacity: 0.85 } : {}} />
+              <div className="text-[9px] text-center mt-1 tracking-widest" style={{ color: "var(--text-faint)" }}>REPS</div>
+            </div>
+            <div>
+              <input type="number" inputMode="decimal" step="0.5"
+                value={set.weight ?? ""} onChange={e => onUpdate({ weight: e.target.value === "" ? null : Number(e.target.value) })}
+                placeholder={prevSet ? String(prevSet.weight ?? "—") : "—"} disabled={done}
+                className="input-stat" style={done ? { opacity: 0.85 } : {}} />
+              <div className="text-[9px] text-center mt-1 tracking-widest" style={{ color: "var(--text-faint)" }}>{unit.toUpperCase()}</div>
+            </div>
+          </div>
+          <button onClick={onOpenRemark} className="flex items-center justify-center rounded-lg" style={{ width: 40, height: 40, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
+            {remark ? <div style={{ color: remark.color }}><remark.icon size={18} /></div> : <div style={{ color: "var(--text-faint)" }}><Plus size={16} /></div>}
+          </button>
+          {done ? (
+            <button onClick={onStartTimer} className="flex items-center justify-center rounded-lg pulse-volt" style={{ width: 40, height: 40, background: "var(--volt)", color: "#0A0A0B" }}>
+              <Timer size={18} stroke={2.5} />
+            </button>
+          ) : (
+            <button onClick={handleComplete} className="flex items-center justify-center rounded-lg" style={{ width: 40, height: 40, background: "var(--surface-3)", border: "1px solid var(--border)", color: "var(--text)" }}>
+              <Check size={18} stroke={2.5} />
+            </button>
+          )}
+          <button onClick={onDelete} className="flex items-center justify-center" style={{ width: 20, height: 40, color: "var(--text-faint)" }}>
+            <X size={14} />
+          </button>
+        </div>
+      );
+    }
+
+    function ExerciseCard({ exercise, prevExercise, unit, defaultRest, onUpdate, onDelete, onOpenTimer, onOpenHistory }) {
+      const [remarkIdx, setRemarkIdx] = useState(null);
+      const addSet = () => {
+        const last = exercise.sets[exercise.sets.length - 1];
+        const newSet = { id: uid(), reps: null, weight: last ? last.weight : null, remark: null, completedAt: null };
+        onUpdate({ ...exercise, sets: [...exercise.sets, newSet] });
+      };
+      const updateSet = (i, patch) => onUpdate({ ...exercise, sets: exercise.sets.map((s, idx) => idx === i ? { ...s, ...patch } : s) });
+      const completeSet = (i) => updateSet(i, { completedAt: Date.now() });
+      const deleteSet = (i) => onUpdate({ ...exercise, sets: exercise.sets.filter((_, idx) => idx !== i) });
+      const completedCount = exercise.sets.filter(s => s.completedAt).length;
+      return (
+        <div className="card p-4 mb-3">
+          <div className="flex items-start justify-between mb-3">
+            <div className="flex-1 min-w-0" onClick={() => onOpenHistory && onOpenHistory(exercise.name)} style={{ cursor: onOpenHistory ? 'pointer' : 'default' }}>
+              <div className="flex items-center gap-2">
+                <div className="display text-xl leading-tight truncate">{exercise.name}</div>
+                {onOpenHistory && <div style={{ color: "var(--text-faint)", flexShrink: 0 }}><History size={14} /></div>}
+              </div>
+              <div className="flex items-center gap-2 mt-1">
+                <span className="chip mono">{completedCount}/{exercise.sets.length} SETS</span>
+                {prevExercise && prevExercise.sets.length > 0 && (
+                  <span className="chip" style={{ color: "var(--volt)", borderColor: "var(--volt)" }}>
+                    LAST: {prevExercise.sets[0].weight}{unit} × {prevExercise.sets[0].reps}
+                  </span>
+                )}
+              </div>
+            </div>
+            <button onClick={onDelete} className="p-1.5 rounded-lg" style={{ color: "var(--text-faint)" }}><Trash2 size={16} /></button>
+          </div>
+          <div className="space-y-1">
+            {exercise.sets.map((set, i) => (
+              <SetRow key={set.id} setIdx={i} set={set} prevSet={prevExercise?.sets?.[i]} unit={unit}
+                onUpdate={(p) => updateSet(i, p)}
+                onComplete={() => { completeSet(i); onOpenTimer(defaultRest); }}
+                onOpenRemark={() => setRemarkIdx(i)}
+                onStartTimer={() => onOpenTimer(defaultRest)}
+                onDelete={() => deleteSet(i)} />
+            ))}
+          </div>
+          <button onClick={addSet} className="w-full mt-3 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold" style={{ background: "var(--surface-2)", border: "1px dashed var(--border)", color: "var(--text-dim)" }}>
+            <Plus size={14} /> ADD SET
+          </button>
+          {remarkIdx !== null && (
+            <RemarkPicker current={exercise.sets[remarkIdx].remark}
+              onPick={(id) => updateSet(remarkIdx, { remark: id })}
+              onClose={() => setRemarkIdx(null)} />
+          )}
+        </div>
+      );
+    }
+
+    function RestPicker({ current, onClose, onSetDefault }) {
+      const [custom, setCustom] = useState(current);
+      const presets = [30, 45, 60, 90, 120, 180];
+      return (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center fade-in" style={{ background: "rgba(0,0,0,0.7)", backdropFilter: "blur(6px)" }} onClick={onClose}>
+          <div className="w-full sm:max-w-sm slide-up p-5" style={{ background: "var(--surface)", borderRadius: "20px 20px 0 0", borderTop: "1px solid var(--border)" }} onClick={e => e.stopPropagation()}>
+            <div className="text-xs tracking-widest mb-4" style={{ color: "var(--text-dim)" }}>DEFAULT REST TIME</div>
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              {presets.map(p => (
+                <button key={p} onClick={() => { onSetDefault(p); onClose(); }} className="py-3 rounded-xl font-bold" style={{ background: current === p ? "var(--volt)" : "var(--surface-2)", color: current === p ? "#0A0A0B" : "var(--text)", border: "1px solid var(--border)" }}>{p}s</button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input type="number" value={custom} onChange={e => setCustom(Number(e.target.value) || 0)} className="input-text" />
+              <button onClick={() => { onSetDefault(custom); onClose(); }} className="volt-btn px-4 rounded-xl">SET</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function AddExerciseInline({ onAdd, suggestions, used }) {
+      const [text, setText] = useState("");
+      const pending = suggestions.filter(s => !used.includes(s.toLowerCase()));
+      const submit = () => { const v = text.trim(); if (!v) return; onAdd(v); setText(""); };
+      return (
+        <div className="card p-3 mb-3">
+          <div className="flex gap-2">
+            <input value={text} onChange={e => setText(e.target.value)} onKeyDown={e => e.key === "Enter" && submit()} placeholder="Add exercise…" className="input-text" />
+            <button onClick={submit} className="volt-btn px-4 rounded-xl"><Plus size={18} stroke={3} /></button>
+          </div>
+          {pending.length > 0 && (
+            <div className="flex gap-1 mt-3" style={{ flexWrap: 'wrap' }}>
+              {pending.map(s => (
+                <button key={s} onClick={() => onAdd(s)} className="px-3 py-1.5 rounded-full text-xs font-semibold" style={{ background: "var(--surface-2)", border: "1px solid var(--border)", color: "var(--text-dim)" }}>+ {s}</button>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function SessionView({ session, plan, prevSession, settings, onUpdate, onFinish, onBack, onOpenHistory }) {
+      const [timerDuration, setTimerDuration] = useState(null);
+      const [showRestPicker, setShowRestPicker] = useState(false);
+      const addExercise = (name) => {
+        const ex = { id: uid(), name, sets: [{ id: uid(), reps: null, weight: null, remark: null, completedAt: null }] };
+        onUpdate({ ...session, exercises: [...session.exercises, ex] });
+      };
+      const updateExercise = (i, updated) => onUpdate({ ...session, exercises: session.exercises.map((e, idx) => idx === i ? updated : e) });
+      const deleteExercise = (i) => onUpdate({ ...session, exercises: session.exercises.filter((_, idx) => idx !== i) });
+      const totalSets = session.exercises.reduce((a, e) => a + e.sets.length, 0);
+      const doneSets = session.exercises.reduce((a, e) => a + e.sets.filter(s => s.completedAt).length, 0);
+      const volume = session.exercises.reduce((a, e) => a + e.sets.filter(s => s.completedAt).reduce((b, s) => b + (s.reps || 0) * (s.weight || 0), 0), 0);
+      return (
+        <div className="pb-32">
+          <div className="sticky top-0 z-20 px-4 py-3 flex items-center justify-between" style={{ background: "rgba(10,10,11,0.9)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)" }}>
+            <button onClick={onBack} className="p-2 -ml-2" style={{ color: "var(--text-dim)" }}><ChevronLeft size={22} /></button>
+            <div className="text-center">
+              <div className="display text-lg leading-none">{plan?.name || "QUICK SESSION"}</div>
+              <div className="text-[10px] tracking-widest mt-0.5" style={{ color: "var(--text-dim)" }}>{fmtDate(session.startedAt)} · {doneSets}/{totalSets} SETS</div>
+            </div>
+            <button onClick={() => setShowRestPicker(true)} className="p-2 -mr-2" style={{ color: "var(--text-dim)" }}><Timer size={20} /></button>
+          </div>
+          <div className="px-4 pt-4">
+            <div className="grid grid-cols-3 gap-2 mb-4">
+              <div className="card p-3 text-center">
+                <div className="text-[9px] tracking-widest" style={{ color: "var(--text-dim)" }}>VOLUME</div>
+                <div className="display text-2xl mt-1 mono" style={{ color: "var(--volt)" }}>{Math.round(volume)}</div>
+                <div className="text-[9px]" style={{ color: "var(--text-faint)" }}>{settings.unit.toUpperCase()}·REPS</div>
+              </div>
+              <div className="card p-3 text-center">
+                <div className="text-[9px] tracking-widest" style={{ color: "var(--text-dim)" }}>EXERCISES</div>
+                <div className="display text-2xl mt-1 mono">{session.exercises.length}</div>
+              </div>
+              <div className="card p-3 text-center">
+                <div className="text-[9px] tracking-widest" style={{ color: "var(--text-dim)" }}>REST</div>
+                <div className="display text-2xl mt-1 mono" style={{ color: "var(--volt)" }}>{settings.defaultRest}s</div>
+              </div>
+            </div>
+            {session.exercises.map((ex, i) => (
+              <ExerciseCard key={ex.id} exercise={ex}
+                prevExercise={prevSession?.exercises?.find(e => e.name.toLowerCase() === ex.name.toLowerCase())}
+                unit={settings.unit} defaultRest={settings.defaultRest}
+                onUpdate={(u) => updateExercise(i, u)}
+                onDelete={() => deleteExercise(i)}
+                onOpenTimer={(dur) => setTimerDuration(dur)}
+                onOpenHistory={onOpenHistory} />
+            ))}
+            <AddExerciseInline onAdd={addExercise} suggestions={plan?.exercises || []} used={session.exercises.map(e => e.name.toLowerCase())} />
+            <button onClick={onFinish} className="w-full mt-6 py-4 rounded-2xl volt-btn display text-lg">FINISH WORKOUT</button>
+          </div>
+          {timerDuration !== null && <RestTimer duration={timerDuration} onClose={() => setTimerDuration(null)} />}
+          {showRestPicker && <RestPicker current={settings.defaultRest} onClose={() => setShowRestPicker(false)} onSetDefault={(v) => onUpdate({ ...session, _defaultRest: v })} />}
+        </div>
+      );
+    }
+
+    function PlanEditor({ plan, onSave, onBack, onDelete }) {
+      const [draft, setDraft] = useState(plan);
+      const [newEx, setNewEx] = useState("");
+      const addExercise = () => { const v = newEx.trim(); if (!v) return; setDraft({ ...draft, exercises: [...draft.exercises, v] }); setNewEx(""); };
+      const removeExercise = (i) => setDraft({ ...draft, exercises: draft.exercises.filter((_, idx) => idx !== i) });
+      return (
+        <div className="pb-24">
+          <div className="sticky top-0 z-20 px-4 py-3 flex items-center justify-between" style={{ background: "rgba(10,10,11,0.9)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)" }}>
+            <button onClick={onBack} className="p-2 -ml-2" style={{ color: "var(--text-dim)" }}><ChevronLeft size={22} /></button>
+            <div className="display text-lg">EDIT DAY</div>
+            <button onClick={() => { onSave(draft); onBack(); }} className="px-3 py-1.5 rounded-lg font-bold text-sm" style={{ background: "var(--volt)", color: "#0A0A0B" }}>SAVE</button>
+          </div>
+          <div className="px-4 pt-4">
+            <label className="text-[10px] tracking-widest" style={{ color: "var(--text-dim)" }}>DAY NAME</label>
+            <input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} className="input-text mt-2 display text-xl" placeholder="e.g. Upper Body, Push, Legs…" />
+            <div className="mt-6">
+              <div className="text-[10px] tracking-widest mb-3" style={{ color: "var(--text-dim)" }}>EXERCISES ({draft.exercises.length})</div>
+              <div className="space-y-2">
+                {draft.exercises.map((ex, i) => (
+                  <div key={i} className="card flex items-center gap-3 px-3 py-2.5">
+                    <div className="display w-6 text-center" style={{ color: "var(--volt)" }}>{String(i + 1).padStart(2, "0")}</div>
+                    <input value={ex} onChange={e => { const exs = [...draft.exercises]; exs[i] = e.target.value; setDraft({ ...draft, exercises: exs }); }} style={{ background: 'transparent', outline: 'none', border: 'none', color: 'var(--text)', flex: 1, fontWeight: 600 }} />
+                    <button onClick={() => removeExercise(i)} style={{ color: "var(--text-faint)" }}><X size={16} /></button>
+                  </div>
+                ))}
+              </div>
+              <div className="flex gap-2 mt-3">
+                <input value={newEx} onChange={e => setNewEx(e.target.value)} onKeyDown={e => e.key === "Enter" && addExercise()} placeholder="Add exercise…" className="input-text" />
+                <button onClick={addExercise} className="volt-btn px-4 rounded-xl"><Plus size={18} stroke={3} /></button>
+              </div>
+            </div>
+            {onDelete && (
+              <button onClick={() => { if (confirm("Delete this day?")) { onDelete(); onBack(); } }} className="w-full mt-8 py-3 rounded-xl font-bold" style={{ background: "var(--surface-2)", color: "var(--danger)", border: "1px solid var(--border)" }}>DELETE DAY</button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function Sparkline({ values, height = 60 }) {
+      if (!values || values.length < 2) return null;
+      const min = Math.min(...values), max = Math.max(...values), range = max - min || 1;
+      const w = 300, pad = 4;
+      const pts = values.map((v, i) => [(i / (values.length - 1)) * w, height - pad - ((v - min) / range) * (height - pad * 2)]);
+      const d = pts.map((p, i) => (i === 0 ? `M ${p[0]} ${p[1]}` : `L ${p[0]} ${p[1]}`)).join(" ");
+      const area = `${d} L ${w} ${height} L 0 ${height} Z`;
+      const last = pts[pts.length - 1];
+      const gradId = "sg" + Math.random().toString(36).slice(2, 7);
+      return (
+        <svg width="100%" height={height} viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none">
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#D9FF3D" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#D9FF3D" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={area} fill={`url(#${gradId})`} />
+          <path d={d} stroke="#D9FF3D" strokeWidth="2" fill="none" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+          <circle cx={last[0]} cy={last[1]} r="4" fill="#D9FF3D" />
+          <circle cx={last[0]} cy={last[1]} r="7" fill="#D9FF3D" opacity="0.25" />
+        </svg>
+      );
+    }
+
+    function ProgressStats({ sessions, unit, onOpenHistory }) {
+      const sessionVolumes = sessions.map(s => ({
+        date: s.startedAt,
+        volume: s.exercises.reduce((a, e) => a + e.sets.filter(x => x.completedAt).reduce((b, x) => b + (x.reps || 0) * (x.weight || 0), 0), 0)
+      })).filter(x => x.volume > 0);
+      if (sessionVolumes.length === 0) return null;
+      const totalVolume = sessionVolumes.reduce((a, x) => a + x.volume, 0);
+      const totalSessions = sessionVolumes.length;
+      const latest = sessionVolumes[sessionVolumes.length - 1].volume;
+      const prevVol = sessionVolumes.length > 1 ? sessionVolumes[sessionVolumes.length - 2].volume : null;
+      const deltaPct = prevVol ? ((latest - prevVol) / prevVol) * 100 : null;
+
+      const exMap = new Map();
+      sessions.forEach(s => {
+        s.exercises.forEach(ex => {
+          const key = ex.name.toLowerCase();
+          const best = ex.sets.filter(x => x.completedAt && x.weight).reduce((a, x) => ((x.weight || 0) > (a?.weight || 0) ? x : a), null);
+          if (best) {
+            if (!exMap.has(key)) exMap.set(key, { name: ex.name, entries: [] });
+            exMap.get(key).entries.push({ weight: best.weight, reps: best.reps, date: s.startedAt });
+          }
+        });
+      });
+      const topLifts = Array.from(exMap.values()).filter(e => e.entries.length >= 2).map(e => {
+        const l = e.entries[e.entries.length - 1], p = e.entries[e.entries.length - 2];
+        return {
+          name: e.name, latestWeight: l.weight, latestReps: l.reps, prevWeight: p.weight,
+          delta: l.weight - p.weight, allTime: Math.max(...e.entries.map(x => x.weight)),
+          sessions: e.entries.length, trend: e.entries.slice(-8).map(x => x.weight)
+        };
+      }).sort((a, b) => b.sessions - a.sessions).slice(0, 5);
+      const fmtVol = v => v >= 10000 ? `${(v / 1000).toFixed(0)}K` : v >= 1000 ? `${(v / 1000).toFixed(1)}K` : Math.round(v).toString();
+
+      return (
+        <div className="mb-6">
+          <div className="text-[10px] tracking-widest mb-3" style={{ color: "var(--text-dim)" }}>YOUR PROGRESS</div>
+          <div className="card p-4 mb-3">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <div className="text-[10px] tracking-widest" style={{ color: "var(--text-faint)" }}>TOTAL VOLUME</div>
+                <div className="display mono leading-none mt-1" style={{ fontSize: 40 }}>{fmtVol(totalVolume)}</div>
+                <div className="text-[10px] mt-1 mono" style={{ color: "var(--text-faint)" }}>
+                  {unit.toUpperCase()}·REPS · {totalSessions} SESSION{totalSessions !== 1 ? "S" : ""}
+                </div>
+              </div>
+              {deltaPct !== null && (
+                <div className="text-right">
+                  <div className="text-[10px] tracking-widest" style={{ color: "var(--text-faint)" }}>VS LAST</div>
+                  <div className="display mono leading-none mt-1" style={{ fontSize: 28, color: deltaPct >= 0 ? "var(--volt)" : "var(--danger)" }}>
+                    {deltaPct >= 0 ? "↑" : "↓"}{Math.abs(deltaPct).toFixed(0)}%
+                  </div>
+                  <div className="text-[10px] mt-1 mono" style={{ color: "var(--text-faint)" }}>{fmtVol(latest)} {unit}</div>
+                </div>
+              )}
+            </div>
+            {sessionVolumes.length >= 2 && (
+              <>
+                <Sparkline values={sessionVolumes.slice(-12).map(s => s.volume)} height={64} />
+                <div className="flex items-center justify-between mt-2">
+                  <div className="text-[10px] tracking-widest mono" style={{ color: "var(--text-faint)" }}>VOLUME · LAST {Math.min(12, sessionVolumes.length)}</div>
+                  <div className="text-[10px] tracking-widest mono" style={{ color: "var(--text-faint)" }}>PEAK {fmtVol(Math.max(...sessionVolumes.map(s => s.volume)))}</div>
+                </div>
+              </>
+            )}
+            {sessionVolumes.length < 2 && <div className="text-xs text-center py-3" style={{ color: "var(--text-faint)" }}>Finish one more session to see your trend curve.</div>}
+          </div>
+          {topLifts.length > 0 && (
+            <div className="card p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-[10px] tracking-widest" style={{ color: "var(--text-faint)" }}>TOP LIFTS · OVERLOAD</div>
+                <div style={{ color: "var(--volt)" }}><TrendingUp size={12} /></div>
+              </div>
+              <div>
+                {topLifts.map((lift, i) => (
+                  <div key={lift.name} onClick={() => onOpenHistory && onOpenHistory(lift.name)}
+                       className="flex items-center gap-3 py-2.5"
+                       style={{ borderTop: i === 0 ? "none" : "1px solid var(--border)", cursor: onOpenHistory ? 'pointer' : 'default' }}>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-sm truncate">{lift.name}</div>
+                      <div className="text-[11px] mono mt-0.5" style={{ color: "var(--text-dim)" }}>
+                        {lift.prevWeight}{unit} → <span style={{ color: "var(--text)" }}>{lift.latestWeight}{unit}</span> × {lift.latestReps} · PR {lift.allTime}{unit}
+                      </div>
+                    </div>
+                    <div style={{ width: 60, opacity: 0.7 }}><Sparkline values={lift.trend} height={28} /></div>
+                    <div className="display mono text-right" style={{ minWidth: 60, fontSize: 16, color: lift.delta > 0 ? "var(--volt)" : lift.delta < 0 ? "var(--danger)" : "var(--text-dim)" }}>
+                      {lift.delta > 0 ? "+" : lift.delta < 0 ? "−" : "="}{lift.delta !== 0 ? `${Math.abs(lift.delta)}${unit[0]}` : ""}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function HomeView({ plans, sessions, settings, onStart, onEditPlan, onNewPlan, onOpenHistory, onOpenSettings, onOpenExerciseHistory }) {
+      const recent = sessions.slice(-5).reverse();
+      return (
+        <div className="pb-24 px-4 pt-6">
+          <div className="flex items-start justify-between mb-6">
+            <div>
+              <div className="text-[10px] tracking-widest" style={{ color: "var(--volt)" }}>PROGRESSIVE OVERLOAD</div>
+              <div className="display text-5xl leading-none mt-1">OVERLOAD<span style={{ color: "var(--volt)" }}>.</span></div>
+              <div className="text-sm mt-2" style={{ color: "var(--text-dim)" }}>Pick a day. Crush it. Beat it next time.</div>
+            </div>
+            <button onClick={onOpenSettings} className="p-2" style={{ color: "var(--text-dim)" }}><Settings size={20} /></button>
+          </div>
+          <ProgressStats sessions={sessions} unit={settings.unit} onOpenHistory={onOpenExerciseHistory} />
+          <div className="text-[10px] tracking-widest mb-3" style={{ color: "var(--text-dim)" }}>YOUR SPLIT</div>
+          <div className="space-y-3">
+            {plans.map((p, i) => {
+              const lastSession = [...sessions].reverse().find(s => s.planId === p.id);
+              return (
+                <div key={p.id} className="card p-4 flex items-center gap-4 cursor-pointer" onClick={() => onStart(p)}>
+                  <div className="display text-4xl leading-none mono w-12 text-center" style={{ color: "var(--volt)" }}>{String(i + 1).padStart(2, "0")}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="display text-xl leading-tight">{p.name}</div>
+                    <div className="text-xs mt-1" style={{ color: "var(--text-dim)" }}>
+                      {p.exercises.length} exercises {lastSession && `· last done ${fmtDate(lastSession.startedAt)}`}
+                    </div>
+                  </div>
+                  <button onClick={(e) => { e.stopPropagation(); onEditPlan(p); }} className="p-2 rounded-lg" style={{ background: "var(--surface-2)", color: "var(--text-dim)" }}><Edit3 size={16} /></button>
+                  <div className="display text-xl" style={{ color: "var(--volt)" }}>→</div>
+                </div>
+              );
+            })}
+            <button onClick={onNewPlan} className="w-full card p-4 flex items-center gap-3 justify-center" style={{ borderStyle: "dashed", color: "var(--text-dim)" }}>
+              <Plus size={18} /><span className="font-bold tracking-wide">ADD WORKOUT DAY</span>
+            </button>
+          </div>
+          {recent.length > 0 && (
+            <>
+              <div className="flex items-center justify-between mt-8 mb-3">
+                <div className="text-[10px] tracking-widest" style={{ color: "var(--text-dim)" }}>RECENT SESSIONS</div>
+                <button onClick={onOpenHistory} className="text-[10px] tracking-widest" style={{ color: "var(--volt)" }}>VIEW ALL →</button>
+              </div>
+              <div className="space-y-2">
+                {recent.map(s => {
+                  const plan = plans.find(p => p.id === s.planId);
+                  const sets = s.exercises.reduce((a, e) => a + e.sets.filter(x => x.completedAt).length, 0);
+                  const volume = s.exercises.reduce((a, e) => a + e.sets.filter(x => x.completedAt).reduce((b, x) => b + (x.reps || 0) * (x.weight || 0), 0), 0);
+                  return (
+                    <div key={s.id} className="card p-3 flex items-center gap-3">
+                      <div style={{ color: "var(--text-dim)" }}><Calendar size={16} /></div>
+                      <div className="flex-1">
+                        <div className="font-bold text-sm">{plan?.name || "Session"}</div>
+                        <div className="text-xs mono" style={{ color: "var(--text-dim)" }}>{fmtDate(s.startedAt)} · {sets} sets · {Math.round(volume)} vol</div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+      );
+    }
+
+    function HistoryView({ sessions, plans, onBack }) {
+      const grouped = [...sessions].reverse();
+      return (
+        <div className="pb-24">
+          <div className="sticky top-0 z-20 px-4 py-3 flex items-center justify-between" style={{ background: "rgba(10,10,11,0.9)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)" }}>
+            <button onClick={onBack} className="p-2 -ml-2" style={{ color: "var(--text-dim)" }}><ChevronLeft size={22} /></button>
+            <div className="display text-lg">HISTORY</div>
+            <div className="w-7" />
+          </div>
+          <div className="px-4 pt-4">
+            {grouped.length === 0 && (
+              <div className="text-center" style={{ color: "var(--text-dim)", paddingTop: 64 }}>
+                <div className="opacity-40 mx-auto mb-3"><History size={40} /></div>
+                <div className="text-sm">No sessions yet. Your history will live here.</div>
+              </div>
+            )}
+            {grouped.map(s => {
+              const plan = plans.find(p => p.id === s.planId);
+              const volume = s.exercises.reduce((a, e) => a + e.sets.filter(x => x.completedAt).reduce((b, x) => b + (x.reps || 0) * (x.weight || 0), 0), 0);
+              return (
+                <div key={s.id} className="card p-4 mb-3">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <div className="display text-xl">{plan?.name || "Session"}</div>
+                      <div className="text-xs mono mt-0.5" style={{ color: "var(--text-dim)" }}>{new Date(s.startedAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="display text-lg mono" style={{ color: "var(--volt)" }}>{Math.round(volume)}</div>
+                      <div className="text-[9px] tracking-widest" style={{ color: "var(--text-faint)" }}>VOLUME</div>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    {s.exercises.map(ex => {
+                      const best = ex.sets.filter(x => x.completedAt).reduce((a, b) => (a.weight || 0) > (b.weight || 0) ? a : b, { weight: 0, reps: 0 });
+                      return (
+                        <div key={ex.id} className="flex items-center justify-between text-sm py-1.5 border-t" style={{ borderColor: "var(--border)" }}>
+                          <div className="font-semibold truncate flex-1">{ex.name}</div>
+                          <div className="mono text-xs" style={{ color: "var(--text-dim)" }}>{ex.sets.filter(x => x.completedAt).length} × best {best.weight || "—"} × {best.reps || "—"}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    function SettingsView({ settings, onUpdate, onBack, onClearAll }) {
+      return (
+        <div className="pb-24">
+          <div className="sticky top-0 z-20 px-4 py-3 flex items-center justify-between" style={{ background: "rgba(10,10,11,0.9)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)" }}>
+            <button onClick={onBack} className="p-2 -ml-2" style={{ color: "var(--text-dim)" }}><ChevronLeft size={22} /></button>
+            <div className="display text-lg">SETTINGS</div>
+            <div className="w-7" />
+          </div>
+          <div className="px-4 pt-4 space-y-4">
+            <div className="card p-4">
+              <div className="text-[10px] tracking-widest mb-3" style={{ color: "var(--text-dim)" }}>UNITS</div>
+              <div className="grid grid-cols-2 gap-2">
+                {["kg", "lb"].map(u => (
+                  <button key={u} onClick={() => onUpdate({ unit: u })} className="py-3 rounded-xl font-bold uppercase" style={{ background: settings.unit === u ? "var(--volt)" : "var(--surface-2)", color: settings.unit === u ? "#0A0A0B" : "var(--text)" }}>{u}</button>
+                ))}
+              </div>
+            </div>
+            <div className="card p-4">
+              <div className="text-[10px] tracking-widest mb-3" style={{ color: "var(--text-dim)" }}>DEFAULT REST (SECONDS)</div>
+              <div className="grid grid-cols-4 gap-2">
+                {[30, 60, 90, 120].map(v => (
+                  <button key={v} onClick={() => onUpdate({ defaultRest: v })} className="py-3 rounded-xl font-bold mono" style={{ background: settings.defaultRest === v ? "var(--volt)" : "var(--surface-2)", color: settings.defaultRest === v ? "#0A0A0B" : "var(--text)" }}>{v}</button>
+                ))}
+              </div>
+            </div>
+            <div className="card p-4">
+              <div className="text-[10px] tracking-widest mb-3" style={{ color: "var(--text-dim)" }}>NOTIFICATIONS</div>
+              <button onClick={async () => { const ok = await window.__requestNotif(); alert(ok ? "Notifications enabled." : "Blocked. Enable in phone settings → Site settings."); }} className="w-full py-3 rounded-xl font-bold" style={{ background: "var(--surface-2)", color: "var(--text)" }}>Enable notifications</button>
+              <div className="text-xs mt-2" style={{ color: "var(--text-faint)" }}>You'll always get a beep and vibration.</div>
+            </div>
+            <button onClick={() => { if (confirm("Delete ALL plans and history? This cannot be undone.")) onClearAll(); }} className="w-full py-3 rounded-xl font-bold" style={{ background: "var(--surface-2)", color: "var(--danger)" }}>Clear all data</button>
+            <div className="text-center text-[10px] tracking-widest pt-4" style={{ color: "var(--text-faint)" }}>OVERLOAD v1.0 · BUILT FOR LIFTERS</div>
+          </div>
+        </div>
+      );
+    }
+
+    function ExerciseHistoryView({ exerciseName, sessions, unit, onBack }) {
+      const history = [];
+      sessions.forEach(s => {
+        const match = s.exercises.find(e => e.name.toLowerCase() === exerciseName.toLowerCase());
+        if (match) {
+          const completedSets = match.sets.filter(x => x.completedAt);
+          if (completedSets.length > 0) {
+            const topSet = completedSets.reduce((a, b) => (b.weight || 0) > (a.weight || 0) ? b : a);
+            const totalReps = completedSets.reduce((a, s) => a + (s.reps || 0), 0);
+            const totalVolume = completedSets.reduce((a, s) => a + (s.reps || 0) * (s.weight || 0), 0);
+            history.push({ sessionId: s.id, date: s.startedAt, sets: completedSets, topSet, totalReps, totalVolume });
+          }
+        }
+      });
+      history.reverse(); // newest first
+
+      const allTimePR = history.reduce((a, h) => (h.topSet.weight || 0) > (a?.weight || 0) ? h.topSet : a, null);
+      const trend = [...history].reverse().map(h => h.topSet.weight || 0);
+      const currentTop = history[0]?.topSet;
+      const prevTop = history[1]?.topSet;
+      const delta = currentTop && prevTop ? currentTop.weight - prevTop.weight : null;
+
+      return (
+        <div className="fixed inset-0 z-50 fade-in" style={{ background: "var(--bg)", overflowY: "auto" }}>
+          <div className="sticky top-0 z-20 px-4 py-3 flex items-center justify-between" style={{ background: "rgba(10,10,11,0.95)", backdropFilter: "blur(12px)", borderBottom: "1px solid var(--border)" }}>
+            <button onClick={onBack} className="p-2 -ml-2" style={{ color: "var(--text-dim)" }}><ChevronLeft size={22} /></button>
+            <div className="display text-lg truncate px-2" style={{ maxWidth: '70%' }}>{exerciseName}</div>
+            <div className="w-7" />
+          </div>
+
+          <div className="px-4 pt-4 pb-24" style={{ maxWidth: 520, margin: "0 auto" }}>
+            {history.length === 0 ? (
+              <div className="text-center" style={{ color: "var(--text-dim)", paddingTop: 80 }}>
+                <div className="opacity-40 mx-auto mb-3"><History size={40} /></div>
+                <div className="text-sm">No completed sets yet for this exercise.</div>
+                <div className="text-xs mt-2" style={{ color: "var(--text-faint)" }}>Finish a set to start building history.</div>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-3 gap-2 mb-4">
+                  <div className="card p-3 text-center">
+                    <div className="text-[9px] tracking-widest" style={{ color: "var(--text-dim)" }}>ALL-TIME PR</div>
+                    <div className="display text-2xl mt-1 mono" style={{ color: "#FFD93D" }}>{allTimePR?.weight || "—"}</div>
+                    <div className="text-[9px]" style={{ color: "var(--text-faint)" }}>{unit.toUpperCase()} × {allTimePR?.reps || "—"}</div>
+                  </div>
+                  <div className="card p-3 text-center">
+                    <div className="text-[9px] tracking-widest" style={{ color: "var(--text-dim)" }}>SESSIONS</div>
+                    <div className="display text-2xl mt-1 mono">{history.length}</div>
+                    <div className="text-[9px]" style={{ color: "var(--text-faint)" }}>LOGGED</div>
+                  </div>
+                  <div className="card p-3 text-center">
+                    <div className="text-[9px] tracking-widest" style={{ color: "var(--text-dim)" }}>LAST</div>
+                    <div className="display text-2xl mt-1 mono" style={{ color: "var(--volt)" }}>{currentTop?.weight || "—"}</div>
+                    <div className="text-[9px]" style={{ color: "var(--text-faint)" }}>
+                      {unit.toUpperCase()} × {currentTop?.reps || "—"}
+                      {delta !== null && delta !== 0 && (
+                        <span style={{ color: delta > 0 ? "var(--volt)" : "var(--danger)", marginLeft: 4 }}>
+                          {delta > 0 ? "↑" : "↓"}{Math.abs(delta)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {trend.length >= 2 && (
+                  <div className="card p-4 mb-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="text-[10px] tracking-widest" style={{ color: "var(--text-faint)" }}>TOP SET WEIGHT OVER TIME</div>
+                      <div className="text-[10px] tracking-widest mono" style={{ color: "var(--text-faint)" }}>{trend.length} SESSIONS</div>
+                    </div>
+                    <Sparkline values={trend} height={90} />
+                  </div>
+                )}
+
+                <div className="text-[10px] tracking-widest mb-3" style={{ color: "var(--text-dim)" }}>ALL SESSIONS</div>
+                <div className="space-y-3">
+                  {history.map((h) => {
+                    const isPR = allTimePR && h.topSet.weight === allTimePR.weight && h.topSet.reps === allTimePR.reps;
+                    return (
+                      <div key={h.sessionId} className="card p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div>
+                            <div className="text-xs mono font-bold">{new Date(h.date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</div>
+                            <div className="text-[10px] tracking-widest mt-0.5" style={{ color: "var(--text-faint)" }}>
+                              {h.sets.length} SETS · {h.totalReps} REPS · {Math.round(h.totalVolume)} VOL
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {isPR && <div style={{ color: "#FFD93D" }} title="All-time PR"><Trophy size={14} /></div>}
+                            <div className="text-right">
+                              <div className="display mono text-lg leading-none" style={{ color: isPR ? "#FFD93D" : "var(--text)" }}>
+                                {h.topSet.weight}{unit}
+                              </div>
+                              <div className="text-[9px] tracking-widest mt-0.5" style={{ color: "var(--text-faint)" }}>TOP SET</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="space-y-1" style={{ borderTop: "1px solid var(--border)", paddingTop: 10 }}>
+                          {h.sets.map((s, idx) => {
+                            const remark = remarkById(s.remark);
+                            const isTopSet = s === h.topSet;
+                            return (
+                              <div key={s.id} className="flex items-center gap-2 py-1">
+                                <div className="display text-xs w-6" style={{ color: isTopSet ? "var(--volt)" : "var(--text-faint)" }}>{idx + 1}</div>
+                                <div className="mono font-semibold text-sm" style={{ color: isTopSet ? "var(--volt)" : "var(--text)" }}>
+                                  {s.weight}{unit} × {s.reps}
+                                </div>
+                                {remark && (
+                                  <div className="flex items-center gap-1" style={{ color: remark.color, marginLeft: 'auto' }}>
+                                    <remark.icon size={14} />
+                                    <span className="text-[10px]" style={{ color: "var(--text-faint)" }}>{remark.label}</span>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [view, setView] = useState("home");
+      const [loading, setLoading] = useState(true);
+      const [plans, setPlans] = useState([]);
+      const [sessions, setSessions] = useState([]);
+      const [activeSession, setActiveSession] = useState(null);
+      const [settings, setSettings] = useState({ unit: "kg", defaultRest: 90 });
+      const [editingPlan, setEditingPlan] = useState(null);
+      const [historyExercise, setHistoryExercise] = useState(null);
+
+      useEffect(() => {
+        const p = loadKey(STORAGE_KEYS.PLANS, null);
+        const s = loadKey(STORAGE_KEYS.SESSIONS, []);
+        const a = loadKey(STORAGE_KEYS.ACTIVE, null);
+        const st = loadKey(STORAGE_KEYS.SETTINGS, { unit: "kg", defaultRest: 90 });
+        if (p === null) {
+          const seed = [
+            { id: uid(), name: "Upper Body", exercises: ["Bench Press", "Pull-ups", "Overhead Press", "Barbell Row", "Bicep Curl", "Tricep Pushdown"] },
+            { id: uid(), name: "Lower Body", exercises: ["Back Squat", "Romanian Deadlift", "Leg Press", "Walking Lunges", "Calf Raises"] },
+            { id: uid(), name: "Push", exercises: ["Bench Press", "Overhead Press", "Incline DB Press", "Lateral Raise", "Tricep Pushdown"] }
+          ];
+          setPlans(seed); saveKey(STORAGE_KEYS.PLANS, seed);
+        } else setPlans(p);
+        setSessions(s || []);
+        if (a) { setActiveSession(a); setView("session"); }
+        setSettings(st);
+        setLoading(false);
+      }, []);
+
+      const updatePlans = (p) => { setPlans(p); saveKey(STORAGE_KEYS.PLANS, p); };
+      const updateSessions = (s) => { setSessions(s); saveKey(STORAGE_KEYS.SESSIONS, s); };
+      const updateSettings = (patch) => { const next = { ...settings, ...patch }; setSettings(next); saveKey(STORAGE_KEYS.SETTINGS, next); };
+      const updateActive = (a) => {
+        if (a?._defaultRest) { updateSettings({ defaultRest: a._defaultRest }); const { _defaultRest, ...rest } = a; a = rest; }
+        setActiveSession(a); saveKey(STORAGE_KEYS.ACTIVE, a);
+      };
+
+      const startSession = (plan) => {
+        window.__requestNotif && window.__requestNotif();
+        const lastSession = [...sessions].reverse().find(s => s.planId === plan.id);
+        let exercises;
+        if (lastSession && lastSession.exercises.length > 0) {
+          exercises = lastSession.exercises.map(ex => ({
+            id: uid(), name: ex.name,
+            sets: ex.sets.length > 0
+              ? ex.sets.map(s => ({ id: uid(), reps: s.reps, weight: s.weight, remark: null, completedAt: null }))
+              : [{ id: uid(), reps: null, weight: null, remark: null, completedAt: null }]
+          }));
+          const lastNames = new Set(lastSession.exercises.map(e => e.name.toLowerCase()));
+          plan.exercises.forEach(name => {
+            if (!lastNames.has(name.toLowerCase())) {
+              exercises.push({ id: uid(), name, sets: [{ id: uid(), reps: null, weight: null, remark: null, completedAt: null }] });
+            }
+          });
+        } else {
+          exercises = plan.exercises.map(name => ({ id: uid(), name, sets: [{ id: uid(), reps: null, weight: null, remark: null, completedAt: null }] }));
+        }
+        updateActive({ id: uid(), planId: plan.id, startedAt: Date.now(), exercises });
+        setView("session");
+      };
+
+      const finishSession = () => {
+        if (!activeSession) return;
+        const hasWork = activeSession.exercises.some(e => e.sets.some(s => s.completedAt));
+        if (hasWork) updateSessions([...sessions, { ...activeSession, endedAt: Date.now() }]);
+        updateActive(null); setView("home");
+      };
+
+      const currentPlan = activeSession && plans.find(p => p.id === activeSession.planId);
+      const prevSession = currentPlan ? [...sessions].reverse().find(s => s.planId === currentPlan.id && s.id !== activeSession?.id) : null;
+
+      if (loading) return (
+        <div className="app-root noise flex items-center justify-center" style={{ minHeight: "100vh" }}>
+          <div className="display text-4xl" style={{ color: "var(--volt)" }}>OVERLOAD.</div>
+        </div>
+      );
+
+      return (
+        <div className="app-root noise" style={{ maxWidth: 520, margin: "0 auto", position: "relative" }}>
+          {view === "home" && <HomeView plans={plans} sessions={sessions} settings={settings}
+            onStart={startSession}
+            onEditPlan={(p) => { setEditingPlan(p); setView("plan-edit"); }}
+            onNewPlan={() => { setEditingPlan({ id: uid(), name: "New Day", exercises: [], _isNew: true }); setView("plan-edit"); }}
+            onOpenHistory={() => setView("history")}
+            onOpenExerciseHistory={(name) => setHistoryExercise(name)}
+            onOpenSettings={() => setView("settings")} />}
+          {view === "session" && activeSession && <SessionView session={activeSession} plan={currentPlan} prevSession={prevSession} settings={settings}
+            onUpdate={updateActive} onFinish={finishSession} onBack={() => setView("home")}
+            onOpenHistory={(name) => setHistoryExercise(name)} />}
+          {view === "plan-edit" && editingPlan && <PlanEditor plan={editingPlan}
+            onSave={(p) => { const { _isNew, ...clean } = p; if (_isNew) updatePlans([...plans, clean]); else updatePlans(plans.map(x => x.id === p.id ? clean : x)); }}
+            onBack={() => { setEditingPlan(null); setView("home"); }}
+            onDelete={editingPlan._isNew ? null : () => updatePlans(plans.filter(x => x.id !== editingPlan.id))} />}
+          {view === "history" && <HistoryView sessions={sessions} plans={plans} onBack={() => setView("home")} />}
+          {view === "settings" && <SettingsView settings={settings} onUpdate={updateSettings} onBack={() => setView("home")}
+            onClearAll={() => { localStorage.clear(); window.location.reload(); }} />}
+          {historyExercise && <ExerciseHistoryView exerciseName={historyExercise} sessions={sessions} unit={settings.unit} onBack={() => setHistoryExercise(null)} />}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
